@@ -14,8 +14,8 @@ go = "latest"     # needed by every go: tool
 rust = "latest"   # if you let mise own Rust instead of rustup
 
 # AI coding agents
-agy = "latest"
-"npm:@earendil-works/pi-coding-agent" = "latest"
+agy = { version = "latest", minimum_release_age = "0s" }
+"npm:@earendil-works/pi-coding-agent" = { version = "latest", minimum_release_age = "0s" }
 
 # Lua
 "aqua:LuaLS/lua-language-server" = "latest"
