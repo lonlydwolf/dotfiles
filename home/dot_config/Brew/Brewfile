@@ -41,7 +41,7 @@ brew "wget"          # Internet file retriever
 brew "sevenzip"      # 7-Zip is a file archiver with a high compression ratio
 brew "yazi"          # @core Blazing fast terminal file manager written in Rust, based on async I/O
 brew "mas"           # Mac App Store command-line interface
-brew "speedtest-cli" # Command-line interface for https://speedtest.net bandwidth tests
+brew "teamookla/speedtest/speedtest", trusted: true # Command-line interface for https://speedtest.net bandwidth tests
 brew "cmatrix"       # Console Matrix
 brew "ouch"          # Painless compression and decompression for your terminal
 
