@@ -59,7 +59,7 @@ disable = [
 # assume_yes = true
 
 # Do not ask to retry failed steps (default: false)
-# no_retry = true
+# ask_retry = false
 
 # Show the reason for skipped steps (default: false)
 # This has no effect if the "only" option is specified
@@ -81,7 +81,7 @@ disable = [
 # notify_each_step = false
 
 # Skip sending a notification at the end of a run (default: false)
-# skip_notify = true
+# notify_end = "never"
 
 # The Bash-it branch to update (default: "stable")
 # bashit_branch = "stable"
