@@ -13,8 +13,8 @@
 # and kept in variables, so redraws, vi-mode switches and window resizes start
 # no process. A finished line collapses to "› command".
 #
-# Written against Starship 1.27. An older one that lacks the profiles or the jj
-# modules leaves the path alone in the block.
+# Written against Starship 1.27 and 1.28. An older one that lacks the profiles
+# or the jj modules leaves the path alone in the block.
 #
 # Settings, and what each one decides:
 #
@@ -60,6 +60,9 @@ typeset -g _tip_ins='' _tip_cmd='' _tip_root='' _tip_kind='' _tip_key=$'\x01'
 typeset -gi _tip_loud=0
 typeset -gF _tip_ms=0
 
+# A CSI or OSC escape sequence, as a pattern.
+typeset -g _tip_esc=$'(\e\\[[0-?]#[ -/]#[@-~]|\e\\][^\a\e]#(\a|\e\\\\))'
+
 # The caret is chosen by zsh as it draws, from the keymap in force.
 typeset -g _TIP_PROMPT='${_tip_block}${${${KEYMAP:-viins}:#vicmd}:+$_tip_ins}${${(M)KEYMAP:#vicmd}:+$_tip_cmd} '
 
@@ -99,8 +102,7 @@ _tip_duration() {
 # Visible width of a prompt string → REPLY
 _tip_width() {
     setopt localoptions extendedglob
-    local s=${(S)1//\%\{*\%\}/}
-    s=${(S)s//\%([Bbf]|F\{*\})/}
+    local s=${(S)1//(#b)\%(\%|\{*\%\}|[Bbf]|F\{*\})/${${(M)match[1]:#\%}:+%%}}
     s=${(%)s}
     REPLY=${(m)#s}
 }
@@ -133,7 +135,8 @@ _tip_gather() {
         exec {fd}< <($_tip_jj 2>/dev/null)
     fi
     {
-        raw=$(starship prompt --profile $profile 2>/dev/null)
+        # Raw: Starship 1.28 wraps the separators in %{ %} too.
+        raw=$(STARSHIP_SHELL= starship prompt --profile $profile 2>/dev/null)
         [[ -n $fd ]] && IFS= read -r -d '' -u $fd out
     } always {
         # also when Ctrl-C cuts the wait short
@@ -142,6 +145,8 @@ _tip_gather() {
     # repository state, path, language, OS, user, host
     f=("${(@ps:\x1f:)${raw#$'\n'}}")
     (( $#f == 6 )) || f=('' '' '' '' '' '')
+    f=("${(@)f//\%/%%}")
+    f=("${(@)f//(#b)((${~_tip_esc})##)/%{$match[1]%\}}")
     here="%F{$_tip_c[text]}${${(%):-%1~}//\%/%%}%f"
     [[ -n $f[2] ]] || f[2]="%F{$_tip_c[text]}${${(%):-%~}//\%/%%}%f"
 
