@@ -115,10 +115,11 @@ cask "google-chrome"  # Web browser
 cask "zen"            # Gecko based web browser
 
 # --- Purpose: Communication ---
-cask "discord"     # Voice and text chat software
-cask "telegram"    # Messaging app with a focus on speed and security
-cask "whatsapp"    # Native desktop client for WhatsApp
-cask "zoom"        # Video communication and virtual meeting platform
+cask "discord"           # Voice and text chat software
+cask "telegram"          # Messaging app with a focus on speed and security
+cask "whatsapp"          # Native desktop client for WhatsApp
+cask "zoom"              # Video communication and virtual meeting platform
+cask "microsoft-teams"   # Meet, chat, call, and collaborate in just one place
 
 # --- Purpose: Terminal ---
 cask "ghostty" # @core  Terminal emulator that uses platform-native UI and GPU acceleration
