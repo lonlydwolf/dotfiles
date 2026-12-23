@@ -47,6 +47,6 @@ draft="$({
   echo "The diff:"
   printf '%s\n' "$diff"
 } | claude -p --tools "" --no-session-persistence "/jj-commit-message I wrote this change myself. The diff is on standard input. Why I made the change: ${*:-not given}")"
-[ -n "$draft" ] || { echo "jj msg: no draft came back" >&2; exit 1; }
+printf '%s\n' "$draft" | LC_ALL=C grep -v '^[^[:graph:]]*JJ:' | LC_ALL=C grep '[[:alnum:]]' >/dev/null || { echo "jj msg: draft has no description text" >&2; exit 1; }
 printf '%s\n' "$draft" | jj describe -r "$id" --stdin --editor
 ''', ""]
