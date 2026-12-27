@@ -179,7 +179,7 @@ packages:
 
 # install the full Brewfile (interactive: casks may prompt for sudo)
 [macos]
-install: _check-profile
+install: _check-profile-if-chezmoi
     brew bundle install --file={{brewfile}} --verbose
 
 # install the profile's Fedora packages and make zsh your login shell (interactive: sudo)
@@ -217,15 +217,18 @@ _missing:
 _profile:
     @chezmoi execute-template --source "{{justfile_directory()}}" '{{{{ includeTemplate "profile" . }}'
 
-# stop on a profile that is reserved, unknown or not this machine's, for the recipes that change
-# something without going through chezmoi or Ansible. Without chezmoi there is no profile yet, and
-# on a Mac `just install` is what brings chezmoi back.
+# stop unless this machine's profile resolves, for the recipes that change something without going
+# through chezmoi or Ansible: a reserved or unknown name stops them, and so does a missing chezmoi
 _check-profile:
+    @just _profile >/dev/null
+
+# the same for the Mac's installs, except that they run without chezmoi: they are what restores it
+_check-profile-if-chezmoi:
     @! command -v chezmoi >/dev/null || just _profile >/dev/null
 
 # install only the # @core subset — a usable machine first (used by bootstrap)
 [macos]
-install-core: _check-profile
+install-core: _check-profile-if-chezmoi
     #!/usr/bin/env bash
     set -euo pipefail
     core="$(mktemp)"
