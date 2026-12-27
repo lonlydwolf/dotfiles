@@ -162,8 +162,10 @@ main() {
     fi
     cd "$REPO_DIR"
     if [ -n "${DOTFILES_REF:-}" ]; then
-        # An existing clone is never moved to another commit behind its owner's back.
-        [ "$(git rev-parse HEAD)" = "$(git rev-parse --verify --quiet "$DOTFILES_REF^{commit}")" ] ||
+        # An existing clone is never moved to another commit behind its owner's back. Both lookups
+        # must succeed: where Git refuses the clone, two empty answers would look like a match.
+        at="$(git rev-parse --verify HEAD)" && ref="$(git rev-parse --verify --quiet "$DOTFILES_REF^{commit}")" &&
+            [ "$at" = "$ref" ] ||
             die "$REPO_DIR is not at $DOTFILES_REF; check that commit out there and re-run"
     fi
 
