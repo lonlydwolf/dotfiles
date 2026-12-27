@@ -66,32 +66,32 @@ Freshness is by hand: `topgrade` for packages, `chezmoi apply
 
 ## Hotkeys
 
-Caps Lock is a Hyper key (⌃⌥⇧⌘) through Hyperkey, skhd maps Hyper shortcuts
-to yabai (`~/.config/skhd/skhdrc`), Maccy keeps clipboard history, and
-Spotlight launches apps. These need one-time setup by hand after `just install`:
+Tinycast launches apps (⌘Space), keeps clipboard history (Hyper+V) and turns
+Caps Lock into a Hyper key (⌃⌥⇧⌘); skhd maps Hyper shortcuts to yabai
+(`~/.config/skhd/skhdrc`). These need one-time setup by hand after `just install`:
 
-1. **Coming from Raycast:** turn off Raycast's Hyper Key first (Raycast
-   Settings → Advanced → Hyper Key). It remaps Caps Lock to F20 with `hidutil`,
-   which would otherwise fight Hyperkey. Then quit and uninstall Raycast
-   (`brew uninstall --cask raycast`). If Caps Lock still acts odd, clear the
-   leftover mapping with `hidutil property --set '{"UserKeyMapping":[]}'` or
-   reboot.
-2. **Hyperkey:** set Caps Lock as the Hyper key, keep Shift included (skhd's
-   `hyper` is all four modifiers), turn on launch at login, and grant
-   Accessibility.
-3. **skhd:** `skhd --start-service`, allow it under System Settings → Privacy &
+1. **Coming from Raycast, or Hyperkey and Maccy:** turn off Raycast's Hyper Key
+   first (Raycast Settings → Advanced → Hyper Key); like Hyperkey, it would
+   otherwise fight Tinycast over Caps Lock. Then quit and uninstall whichever
+   you have (`brew uninstall --cask raycast`, `brew uninstall --cask hyperkey
+   maccy`). If Caps Lock still acts odd, clear the leftover mapping with
+   `hidutil property --set '{"UserKeyMapping":[]}'` or reboot, then reopen
+   Tinycast.
+2. **Spotlight:** System Settings → Keyboard → Keyboard Shortcuts → Spotlight →
+   turn off "Show Spotlight search" to free ⌘Space.
+3. **Tinycast:** Settings → General → Hyper Key → Caps Lock, with Shift included
+   (skhd's `hyper` is all four modifiers). Record ⌘Space for the palette and
+   Caps Lock+V (Hyper+V) for clipboard history, turn on launch at login, and
+   grant Accessibility.
+4. **skhd:** `skhd --start-service`, allow it under System Settings → Privacy &
    Security → Accessibility, then `just hotkeys`. `skhd --status` checks it.
    yabai runs the same way (`yabai --start-service`).
-   Hyperkey has to be started after skhd: whichever starts last sees keys
-   first, and skhd only matches Hyper once Hyperkey has added it. `just
-   hotkeys` restarts skhd and then Hyperkey; run it again whenever skhd
+   Tinycast has to be started after skhd: whichever starts last sees keys
+   first, and skhd only matches Hyper once Tinycast has added it. `just
+   hotkeys` restarts skhd and then Tinycast; run it again whenever skhd
    restarts on its own (e.g. a `brew upgrade` of skhd-zig) and Hyper hotkeys
    stop working.
-4. **Spotlight:** System Settings → Keyboard → Keyboard Shortcuts → Spotlight →
-   turn on "Show Spotlight search" (⌘Space).
-5. **Maccy:** Settings → General → Open → record Caps Lock+V (Hyper+V), turn on
-   launch at login, and grant Accessibility so it can paste.
-6. **Desktops:** System Settings → Keyboard → Keyboard Shortcuts → Mission
+5. **Desktops:** System Settings → Keyboard → Keyboard Shortcuts → Mission
    Control → set "Switch to Desktop 1"–"5" to ⌥⌘1–⌥⌘5 (not set by this repo).
    skhd adds ⌥⌘6 for the space after them, usually a full-screen app.
 

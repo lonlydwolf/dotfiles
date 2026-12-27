@@ -142,7 +142,7 @@ main() {
   - restore ~/.ssh/github_ed25519 and .pub from backup (chmod 600), then
     /usr/bin/ssh-add --apple-use-keychain ~/.ssh/github_ed25519
   - sign into the App Store, then 'just install' for the full set
-  - hotkey setup from the README (Accessibility, Hyperkey, Maccy, 'just hotkeys')
+  - hotkey setup from the README (Accessibility, Tinycast, 'just hotkeys')
   - log out and back in
 Run 'just doctor' any time to see what is still open.
 EOF
