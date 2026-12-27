@@ -26,7 +26,8 @@
   when: ansible_facts['distribution'] == "Fedora"
   block:
     - name: Audit — missing Fedora packages
-      ansible.builtin.command: just --justfile {{ playbook_dir }}/../justfile _missing
+      ansible.builtin.command:
+        argv: [just, --justfile, "{{ playbook_dir }}/../justfile", _missing]
       register: dnf_audit
       changed_when: false
       check_mode: false

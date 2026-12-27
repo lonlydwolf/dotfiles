@@ -6,7 +6,8 @@
     path: "{{ ansible_facts['env']['HOME'] }}/.config/chezmoi/chezmoi.toml"
   register: chezmoi_config
 - name: Generate chezmoi config (sets sourceDir + profile + age; idempotent)
-  ansible.builtin.command: "chezmoi init{{ '' if chezmoi_config.stat.exists else ' --source ' ~ (playbook_dir | dirname) }}"
+  ansible.builtin.command:
+    argv: "{{ ['chezmoi', 'init'] + ([] if chezmoi_config.stat.exists else ['--source', playbook_dir | dirname]) }}"
   changed_when: false
 
 - name: Audit — dotfiles drift (chezmoi status)
