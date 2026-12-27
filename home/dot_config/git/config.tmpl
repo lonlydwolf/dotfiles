@@ -1,6 +1,8 @@
+{{- $mac := eq (includeTemplate "profile" .) "mac" -}}
 [user]
 	name = LonlyDWolf
 	email = contact@ahmadmollaei.dev
+{{- if $mac }}
 	# Use the existing key through ssh-agent, including in noninteractive agents.
 	signingKey = ~/.ssh/github_ed25519.pub
 
@@ -17,3 +19,4 @@
 # Clone and fetch over HTTPS (works before the SSH key is restored), push over SSH.
 [url "git@github.com:lonlydwolf/"]
 	pushInsteadOf = https://github.com/lonlydwolf/
+{{- end }}

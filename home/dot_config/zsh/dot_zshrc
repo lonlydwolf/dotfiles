@@ -94,7 +94,7 @@ fi
 # Fuzzy finder
 # ==================================================
 
-source <(fzf --zsh)
+(( $+commands[fzf] )) && source <(fzf --zsh)
 # # macOS / Homebrew (Apple Silicon)
 # if [[ -f /opt/homebrew/opt/fzf/shell/key-bindings.zsh ]]; then
 #   source /opt/homebrew/opt/fzf/shell/key-bindings.zsh

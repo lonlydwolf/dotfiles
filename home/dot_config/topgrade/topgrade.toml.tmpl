@@ -1,3 +1,4 @@
+{{- $mac := eq (includeTemplate "profile" .) "mac" -}}
 # Include any additional configuration file(s)
 # [include] sections are processed in the order you write them
 # Files in $CONFIG_DIR/topgrade.d/ are automatically included before this file
@@ -32,6 +33,14 @@ disable = [
   "chezmoi",
   "skills",
   "antigravity_cli",
+{{- if not $mac }}
+  # mise owns the topgrade binary
+  "self_update",
+  # Plugin revisions are pinned in this repo and in nvim-config, and nothing is
+  # pushed from here: they arrive with the next pull, not from an update on the server.
+  "yazi",
+  "vim",
+{{- end }}
 ]
 
 # Ignore failures for these steps
@@ -115,6 +124,7 @@ disable = [
 # Commands to run after anything
 [post_commands]
 # "Emacs Snapshot" = "rm -rf ~/.emacs.d/elpa.bak && cp -rl ~/.emacs.d/elpa ~/.emacs.d/elpa.bak"
+{{ if $mac -}}
 "Sync Yazi plugin revisions" = '''
 target="$HOME/.config/yazi/package.toml"
 src="$(chezmoi source-path "$target")" || exit 1
@@ -129,10 +139,16 @@ else
     echo "Yazi: plugin revisions re-added to chezmoi"
 fi
 '''
+{{- end }}
 
 # Custom commands
 [commands]
+{{ if $mac -}}
 "Zsh Plugins" = "-i zplugin-update"
+{{ else -}}
+# Not "-i": that asks $SHELL, which a long-running terminal server may still have as bash.
+"Zsh Plugins" = "zsh -ic zplugin-update"
+{{ end -}}
 # "Python Environment" = "~/dev/.env/bin/pip install -i https://pypi.python.org/simple -U --upgrade-strategy eager jupyter"
 # "Custom command using interactive shell (unix)" = "-i vim_upgrade"
 

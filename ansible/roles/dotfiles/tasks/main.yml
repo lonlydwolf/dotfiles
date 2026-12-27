@@ -1,7 +1,13 @@
 ---
-# --source points chezmoi at the existing clone; NEVER `chezmoi init <user>` — that re-clones.
-- name: Generate chezmoi config (sets sourceDir + age; idempotent)
-  ansible.builtin.command: "chezmoi init --source {{ ansible_facts['env']['HOME'] }}/dotfiles"
+# --source points chezmoi at this clone; NEVER `chezmoi init <user>` — that re-clones.
+# Once a config exists, its sourceDir stays: a run from another checkout must not move it.
+- name: Look for an existing chezmoi config
+  ansible.builtin.stat:
+    path: "{{ ansible_facts['env']['HOME'] }}/.config/chezmoi/chezmoi.toml"
+  register: chezmoi_config
+- name: Generate chezmoi config (sets sourceDir + profile + age; idempotent)
+  ansible.builtin.command:
+    argv: "{{ ['chezmoi', 'init'] + ([] if chezmoi_config.stat.exists else ['--source', playbook_dir | dirname]) }}"
   changed_when: false
 
 - name: Audit — dotfiles drift (chezmoi status)

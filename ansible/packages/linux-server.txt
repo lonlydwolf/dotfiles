@@ -1,0 +1,36 @@
+# Fedora packages of the linux-server profile. `just install` installs what is missing,
+# Ansible and `just doctor` report it. Tools Fedora lacks: home/dot_config/mise/conf.d/linux-server.toml
+
+# dotfiles tooling (bootstrap installs these four first)
+git-core
+chezmoi
+ansible-core
+just
+ansible-collection-community-general   # site.yml names a module from it, even where it is skipped
+mise                                   # from mise.repo, next to this file
+
+# shell and the commands its aliases, bindings and pager need
+zsh
+bat
+eza
+fd-find
+ripgrep
+fzf
+zoxide
+less
+man-db
+util-linux                             # col, for man pages through bat
+ncurses                                # tput, for the you-should-use plugin
+git-delta                              # jj's pager
+
+# editor
+neovim
+tree-sitter-cli                        # nvim-treesitter compiles its parsers with this and a C compiler
+gcc
+
+# yazi: file types and previews
+file
+chafa                                  # images, where the terminal is not recognised as having its own protocol
+jq
+poppler-utils                          # PDF
+7zip                                   # archives

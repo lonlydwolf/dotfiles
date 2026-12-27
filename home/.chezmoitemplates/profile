@@ -1,0 +1,21 @@
+{{- /*
+  This machine's profile, as one word. The one place that decides it for chezmoi, Ansible and just.
+  Order: the profile stored in the chezmoi config, then $DOTFILES_PROFILE (set by bootstrap), then
+  "mac" on macOS. The last step is what carries a Mac set up before profiles over without a prompt.
+  bootstrap.sh repeats these rules in shell, because it runs before chezmoi is installed.
+*/ -}}
+{{- $built := dict "mac" "darwin" "linux-server" "linux" -}}
+{{- $reserved := list "linux-desktop" "mac-remote" "windows-server" -}}
+{{- $stored := get . "profile" -}}
+{{- $asked := env "DOTFILES_PROFILE" -}}
+{{- range list $asked $stored -}}
+{{-   if has . $reserved -}}{{- fail (printf "profile %q is not built yet; nothing was changed" .) -}}{{- end -}}
+{{- end -}}
+{{- if and $stored $asked (ne $stored $asked) -}}
+{{-   fail (printf "this machine already has profile %q, not %q; to switch, edit %s" $stored $asked .chezmoi.configFile) -}}
+{{- end -}}
+{{- $profile := coalesce $stored $asked (ternary "mac" "" (eq .chezmoi.os "darwin")) -}}
+{{- if not $profile -}}{{- fail "no profile chosen: set DOTFILES_PROFILE (mac or linux-server)" -}}{{- end -}}
+{{- if not (hasKey $built $profile) -}}{{- fail (printf "unknown profile %q (built: mac, linux-server)" $profile) -}}{{- end -}}
+{{- if ne (get $built $profile) .chezmoi.os -}}{{- fail (printf "profile %q does not fit this OS (%s)" $profile .chezmoi.os) -}}{{- end -}}
+{{- $profile -}}

@@ -2,12 +2,31 @@
 - name: Converge this machine to its declared state
   hosts: all
   gather_facts: true
-  # mise reads the chezmoi source config: ~/.config/mise/config.toml does not
-  # exist before the dotfiles role on a cold machine
+  # mise reads the profile's tool list from the chezmoi source: the applied copy does
+  # not exist before the dotfiles role on a cold machine. (Empty until the profile is loaded.)
   environment:
-    MISE_GLOBAL_CONFIG_FILE: "{{ playbook_dir }}/../home/dot_config/mise/config.toml"
+    MISE_GLOBAL_CONFIG_FILE: "{{ mise_config | default('') }}"
     CARGO_HOME: "{{ lookup('ansible.builtin.env', 'HOME') }}/.local/share/cargo"
     RUSTUP_HOME: "{{ lookup('ansible.builtin.env', 'HOME') }}/.local/share/rustup"
+
+  # The profile comes first: it decides the packages. chezmoi resolves it (one rule for both),
+  # and fails here, before anything changes, if the profile is unknown or not built yet.
+  pre_tasks:
+    - name: Resolve this machine's profile
+      ansible.builtin.command:
+        argv:
+          - chezmoi
+          - execute-template
+          - --source
+          - "{{ playbook_dir | dirname }}"
+          - !unsafe '{{ includeTemplate "profile" . }}'
+      register: resolved_profile
+      changed_when: false
+      check_mode: false
+      tags: [always]
+    - name: Load the profile's variables
+      ansible.builtin.include_vars: "{{ playbook_dir }}/vars/{{ resolved_profile.stdout }}.yml"
+      tags: [always]
 
   roles:
     - role: packages

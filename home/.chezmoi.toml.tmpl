@@ -1,11 +1,21 @@
+{{- $profile := includeTemplate "profile" . -}}
+{{- /* The clone this was run from: sourceDir ends in the .chezmoiroot folder, home/. */ -}}
+{{- if eq $profile "mac" -}}
 # recipient is public; the private identity is restored by hand (rebuild step 1), never committed.
-sourceDir = "{{ .chezmoi.homeDir }}/dotfiles"
+{{ end -}}
+sourceDir = "{{ .chezmoi.sourceDir | dir }}"
+{{- if eq $profile "mac" }}
 encryption = "age"
 
 [age]
     identity = "{{ .chezmoi.homeDir }}/.config/chezmoi/key.txt"
     recipient = "age17sttyf93w8cqprfp4g2yslthq4cf935xdqht75mhkkzz0c6hkfhsf5qacs"
     armor = true
+{{- end }}
+
+# Chosen once, at bootstrap (home/.chezmoitemplates/profile).
+[data]
+    profile = "{{ $profile }}"
 
 # Never print decrypted encrypted-file contents in diffs.
 [diff]

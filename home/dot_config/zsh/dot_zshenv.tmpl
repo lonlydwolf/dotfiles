@@ -70,3 +70,12 @@ export ANDROID_USER_HOME="$XDG_DATA_HOME/android"
 export ANDROID_HOME="$XDG_DATA_HOME/android/sdk"
 # Automatically injects Android binaries into your PATH if they exist
 export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+{{- if eq (includeTemplate "profile" .) "linux-server" }}
+
+# ---------- linux-server ----------
+# Every shell here is remote, but not every session carries SSH variables to say so (prompt.zsh).
+export TIP_REMOTE=1
+
+# mise's tools for shells that do not activate it: `ssh host command`, scripts.
+export PATH="$XDG_DATA_HOME/mise/shims:$PATH"
+{{- end }}
