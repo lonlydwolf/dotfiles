@@ -109,7 +109,10 @@ DOTFILES_REF="$commit" sh ~/dotfiles/bootstrap.sh linux-server
 If it stops partway, run the same command again.
 
 **4. Log in again** in a second session before you close this one. The first
-start of zsh and of Neovim downloads their plugins. If zsh ever keeps you out,
+start of zsh downloads its plugins. The first start of Neovim asks before it
+downloads its own: answer `y` and let it finish, a few minutes in all. A plugin cut off
+halfway counts as installed and fails to load; delete its folder under
+`~/.local/share/nvim/site/pack/core/opt` and start Neovim again. If zsh ever keeps you out,
 `sudo usermod --shell /bin/bash <user>` from another account brings bash back.
 
 Without steps 1 and 2, `curl -fsSL
