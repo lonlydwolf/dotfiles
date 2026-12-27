@@ -119,10 +119,20 @@ Without steps 1 and 2, `curl -fsSL
 https://raw.githubusercontent.com/lonlydwolf/dotfiles/main/bootstrap.sh | sh -s -- linux-server`
 does the same from the current `main`.
 
-To update later: `git -C ~/dotfiles fetch`, check out the new commit, `just
-diff`, `just install` for new packages, `just sync`.
+To update later:
+
+```sh
+cd ~/dotfiles
+git fetch
+git checkout --detach <the full approved commit id>
+just diff
+just install    # new Fedora packages, if any
+just sync
+```
 
 ## Day to day
+
+From the clone (`cd ~/dotfiles`):
 
 ```sh
 just diff      # what would chezmoi change

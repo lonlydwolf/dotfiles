@@ -73,7 +73,7 @@ export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
 {{- if eq (includeTemplate "profile" .) "linux-server" }}
 
 # ---------- linux-server ----------
-# Every shell here is remote, but Rex sessions may carry no SSH variables to say so (prompt.zsh).
+# Every shell here is remote, but not every session carries SSH variables to say so (prompt.zsh).
 export TIP_REMOTE=1
 
 # mise's tools for shells that do not activate it: `ssh host command`, scripts.
