@@ -9,3 +9,18 @@ Host github.com
     IdentitiesOnly yes
     AddKeysToAgent yes
     UseKeychain yes
+
+# forge — Fedora server: my own account, and the unprivileged one for agents
+Host forge
+    HostName forge
+    User lonlydwolf
+    IdentityFile ~/.ssh/forge_ed25519
+    IdentitiesOnly yes
+    ServerAliveInterval 30
+
+Host forge-agent
+    HostName forge
+    User agent
+    IdentityFile ~/.ssh/forge_ed25519
+    IdentitiesOnly yes
+    ServerAliveInterval 30
