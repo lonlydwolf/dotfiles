@@ -1,7 +1,9 @@
+{{ if eq (includeTemplate "profile" .) "mac" -}}
 [[mgr.prepend_keymap]]
 on = "<C-p>"
 run = "shell --orphan -- quicklook %s"
 
+{{ end -}}
 # Plugin: chmod
 [[mgr.prepend_keymap]]
 on = ["c", "m"]

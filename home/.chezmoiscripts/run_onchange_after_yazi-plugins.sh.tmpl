@@ -1,5 +1,10 @@
 #!/bin/sh
 # package.toml hash: {{ include "dot_config/yazi/package.toml" | sha256sum }}
 set -eu
+{{- if eq (includeTemplate "profile" .) "linux-server" }}
+
+# ya comes from mise, which no non-interactive shell activates.
+PATH="$HOME/.local/share/mise/shims:$PATH"
+{{- end }}
 
 ya pkg install

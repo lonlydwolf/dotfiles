@@ -1,0 +1,4 @@
+#!/bin/sh
+# clip: copy standard input to the clipboard of the terminal this session is shown in (OSC 52).
+# A headless server has no clipboard of its own; the fzf bindings pipe to `clip`.
+printf '\033]52;c;%s\a' "$(base64 -w0)" >/dev/tty

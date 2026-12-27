@@ -1,0 +1,12 @@
+# ~/.config/mise/conf.d/linux-server.toml
+# The server's tools that Fedora does not package. The one list for this profile: Ansible
+# installs from it and chezmoi puts it in place. The Mac's list is ../config.toml.
+
+[tools]
+starship = "1.28" # zsh/prompt.zsh is written against 1.27 and 1.28; check it before moving on
+jj = "latest"
+yazi = "latest"
+carapace = "latest"
+topgrade = "latest"
+"aqua:ouch-org/ouch" = "latest" # yazi: archive previews and compressing
+resvg = "latest"                # yazi: SVG previews

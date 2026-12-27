@@ -1,15 +1,46 @@
 #!/bin/sh
-# Cold start: curl -fsSL https://raw.githubusercontent.com/lonlydwolf/dotfiles/main/bootstrap.sh | sh
+# Cold start, Mac:    curl -fsSL https://raw.githubusercontent.com/lonlydwolf/dotfiles/main/bootstrap.sh | sh
+# Cold start, Fedora: clone the repo, check the commit, then: sh bootstrap.sh linux-server
+#
+# The argument (or DOTFILES_PROFILE) names the machine profile. A Mac defaults to `mac`; after the
+# first run the choice is stored in the chezmoi config.
+#   DOTFILES_DIR  where the clone is or goes  (default: chezmoi's current source, else ~/dotfiles)
+#   DOTFILES_REF  commit the clone must be at (default: whatever is checked out, main if cloned here)
 # Everything runs from main(), called on the last line: a truncated download runs nothing.
 set -eu
 
 REPO_URL="https://github.com/lonlydwolf/dotfiles.git"  # public; pushes rewrite to SSH (git config)
-REPO_DIR="$HOME/dotfiles"
 IDENTITY="$HOME/.config/chezmoi/key.txt"
+CONFIG="$HOME/.config/chezmoi/chezmoi.toml"
 
 die() {
     echo "ERROR: $*" >&2
     exit 1
+}
+
+# The value of `$1 = "..."` in the generated chezmoi config, empty if there is none yet.
+stored() {
+    [ ! -f "$CONFIG" ] || sed -n "s/^[[:space:]]*$1 = \"\(.*\)\"\$/\1/p" "$CONFIG"
+}
+
+# Sets and exports DOTFILES_PROFILE, or stops. Runs before anything is changed or asked.
+# Same rules as home/.chezmoitemplates/profile, which chezmoi, Ansible and just go by.
+choose_profile() {
+    asked="${1:-${DOTFILES_PROFILE:-}}"
+    have="$(stored profile)"
+    profile="${asked:-$have}"
+    [ -n "$profile" ] || [ "$os" != Darwin ] || profile=mac
+    case "$profile" in
+    mac) want=Darwin ;;
+    linux-server) want=Linux ;;
+    linux-desktop | mac-remote | windows-server) die "profile '$profile' is not built yet; nothing was changed" ;;
+    '') die "choose a profile: sh bootstrap.sh linux-server" ;;
+    *) die "unknown profile '$profile' (built: mac, linux-server)" ;;
+    esac
+    [ "$os" = "$want" ] || die "profile '$profile' does not fit this OS ($os)"
+    [ -z "$have" ] || [ "$have" = "$profile" ] ||
+        die "this machine already has profile '$have', not '$profile'; to switch, edit $CONFIG"
+    export DOTFILES_PROFILE="$profile"
 }
 
 # Succeeds (with one line naming the public key) if $IDENTITY is the repo's age key
@@ -77,11 +108,23 @@ continue_without_secrets() {
 }
 
 main() {
+    os="$(uname -s)"
+    choose_profile "$@"
+    source_dir="$(stored sourceDir)"
+    REPO_DIR="${DOTFILES_DIR:-${source_dir:-$HOME/dotfiles}}"
+    [ "${source_dir:-$REPO_DIR}" = "$REPO_DIR" ] ||
+        die "chezmoi already uses the clone at $source_dir, not $REPO_DIR; to move it, edit $CONFIG"
+
+    if [ "$DOTFILES_PROFILE" = linux-server ]; then
+        # shellcheck source=/dev/null
+        [ "$(. /etc/os-release && echo "$ID")" = fedora ] || die "linux-server is built for Fedora only"
+        [ "$(id -u)" != 0 ] || die "run bootstrap as your own user, not as root; it calls sudo itself"
+    fi
+
     # Cache sudo up front: the Homebrew install below runs NONINTERACTIVE and fails without it.
     echo "Bootstrap needs sudo for system installs; enter your password if asked."
     sudo -v || die "sudo failed — run bootstrap from a terminal as an admin user"
 
-    os="$(uname -s)"
     case "$os" in
     Darwin)
         if ! xcode-select -p >/dev/null 2>&1; then
@@ -104,36 +147,46 @@ main() {
         command -v just             >/dev/null 2>&1 || brew install just
         ;;
     Linux)
-        if command -v pacman >/dev/null 2>&1; then
-            sudo pacman -S --needed --noconfirm base-devel git ansible chezmoi age
-        else
-            die "unsupported Linux (no pacman)"
-        fi
-        ;;
-    *)
-        die "unsupported OS: $os"
+        # Only what the repo itself runs on; `just install` below brings the profile's packages.
+        # The collection is an RPM here: a server needs nothing from Ansible Galaxy.
+        set -- git-core chezmoi ansible-core just ansible-collection-community-general
+        rpm -q --quiet "$@" || sudo dnf install -y --setopt=install_weak_deps=False "$@"
         ;;
     esac
 
     # .git, not just the directory: an interrupted or stray ~/dotfiles is not a clone.
-    [ -d "$REPO_DIR/.git" ] || git clone "$REPO_URL" "$REPO_DIR"  # single clone; chezmoi reuses it
+    # -e, because .git is a file in a linked worktree.
+    if [ ! -e "$REPO_DIR/.git" ]; then
+        git clone "$REPO_URL" "$REPO_DIR"  # single clone; chezmoi reuses it
+        [ -z "${DOTFILES_REF:-}" ] || git -C "$REPO_DIR" checkout --quiet --detach "$DOTFILES_REF"
+    fi
     cd "$REPO_DIR"
+    if [ -n "${DOTFILES_REF:-}" ]; then
+        # An existing clone is never moved to another commit behind its owner's back.
+        [ "$(git rev-parse HEAD)" = "$(git rev-parse --verify --quiet "$DOTFILES_REF^{commit}")" ] ||
+            die "$REPO_DIR is not at $DOTFILES_REF; check that commit out there and re-run"
+    fi
+
+    if [ "$DOTFILES_PROFILE" = linux-server ]; then
+        just install
+        ansible-playbook ansible/site.yml
+        printf '\nState of this machine (just doctor):\n'
+        just doctor
+        printf '\nReady. Log out and back in to get zsh.\n'
+        return
+    fi
 
     # chezmoi and the repo are in place, the slow installs are not: check the key now.
     age_gate
 
     # Interactive install of the # @core subset -> a usable machine before the slow rest.
-    if [ "$os" = Darwin ]; then
-        just install-core
-    fi
+    just install-core
 
     ansible-galaxy collection install -r ansible/requirements.yml  # cold core lacks community.general
     ansible-playbook ansible/site.yml
 
-    if [ "$os" = Darwin ]; then
-        printf '\nWhat is still open (just doctor):\n'
-        just doctor || true  # reports, never fails the bootstrap
-    fi
+    printf '\nWhat is still open (just doctor):\n'
+    just doctor || true  # reports, never fails the bootstrap
 
     printf '\nCore ready. Left to do by hand:\n'
     [ -e "$IDENTITY" ] ||

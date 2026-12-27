@@ -1,4 +1,4 @@
-{{/* templated — per-OS ignores added below */}}
+{{- $mac := eq (includeTemplate "profile" .) "mac" }}
 # chezmoi's own dir (age key + generated config)
 .config/chezmoi/**
 
@@ -17,7 +17,35 @@
 # encrypted targets so apply still writes everything else. They come back on
 # the first apply after the key is restored. Every new encrypted_* file must be
 # listed here too, or apply fails on a keyless machine.
-{{ if not (stat .chezmoi.config.age.identity) }}
+{{ if and $mac (not (stat .chezmoi.config.age.identity)) }}
 .config/secrets/api-keys
 .config/cgm/.env
+{{ end }}
+# Per profile. A file is shared unless it is listed here; a new Mac-only file
+# must be added, or the server gets it too.
+{{ if $mac }}
+# linux-server only
+.config/mise/conf.d
+.local
+{{ else }}
+# mac only: keys and secrets
+.ssh
+.config/git/allowed_signers
+.config/secrets
+.config/cgm
+.chezmoiscripts/cgm-venv.sh
+.chezmoiscripts/cleanup-stuck-cgm-refresh.sh
+# mac only: apps, hotkeys, Quick Look
+.config/Brew
+.config/ghostty
+.config/sketchybar
+.config/skhd
+.config/yabai
+.config/yazi/ql.swift
+.chezmoiscripts/yazi-quicklook.sh
+# mac only: tmux, sesh and the language toolset (the server's tools: .config/mise/conf.d)
+.config/tmux
+.config/zsh/functions/sesh.zsh
+.config/mise/config.toml
+.config/taplo.toml
 {{ end }}

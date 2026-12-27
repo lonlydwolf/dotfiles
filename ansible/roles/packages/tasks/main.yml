@@ -22,12 +22,17 @@
           run `just install` to converge.
       when: brew_audit.rc != 0
 
-- name: Arch packages (pacman) — stub
-  when: ansible_facts['os_family'] == "Archlinux"
+- name: Fedora packages (dnf) — audit only; converge with `just install`
+  when: ansible_facts['distribution'] == "Fedora"
   block:
-    - name: pacman placeholder
+    - name: Audit — missing Fedora packages
+      ansible.builtin.command: just --justfile {{ playbook_dir }}/../justfile _missing
+      register: dnf_audit
+      changed_when: false
+      check_mode: false
+    - name: Show missing Fedora packages
       ansible.builtin.debug:
-        msg: "pacman role — TODO when porting to Arch"
+        msg: "{{ (dnf_audit.stdout_lines + ['run `just install` to converge']) if dnf_audit.stdout else '(Fedora packages in sync)' }}"
 
 # mise (cross-OS): global toolchain
 - name: Audit — missing mise tools ({} = none)

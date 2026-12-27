@@ -1,4 +1,5 @@
 # Steady-state front door (Ansible + chezmoi verbs). Freshness is by-hand: `topgrade`.
+# Recipes marked [macos] serve the mac profile, [linux] the linux-server one.
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 playbook := "ansible/site.yml"
@@ -21,6 +22,7 @@ check:
     ansible-playbook {{playbook}} --check --diff
 
 # check the manual and drift-prone setup (read-only, offline; exit 1 if anything FAILs)
+[macos]
 [no-exit-message]
 doctor:
     #!/usr/bin/env bash
@@ -133,6 +135,40 @@ doctor:
     if (( fails )); then echo "$fails problem(s) found."; exit 1; fi
     echo "No problems found."
 
+# check this machine against its profile (read-only, offline; exit 1 if anything FAILs)
+[linux]
+[no-exit-message]
+doctor:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    fails=0
+    ok()   { printf '  ok    %s\n' "$1"; }
+    fail() { printf '  FAIL  %s\n        fix: %s\n' "$1" "$2"; fails=$((fails + 1)); }
+
+    profile="$(just _profile)" || exit 1
+    src="$(chezmoi source-path)"
+    echo "Profile $profile, from $src at $(git -C "$src" rev-parse HEAD)"
+
+    if ! missing="$(just _missing)"; then fail "could not list the Fedora packages" "just _missing"
+    elif [[ -z "$missing" ]]; then ok "Fedora packages installed"
+    else fail "missing Fedora packages: ${missing//$'\n'/ }" "just install"; fi
+    if [[ "$(mise ls --missing --json)" == "{}" ]]; then ok "mise tools installed"
+    else fail "missing mise tools" "just sync"; fi
+    if ! drift="$(chezmoi status)"; then fail "chezmoi status failed" "chezmoi init, then just diff"
+    elif [[ -z "$drift" ]]; then ok "dotfiles applied"
+    else fail "dotfiles differ from the repo" "just diff, then just apply"; fi
+    if [[ "$(getent passwd "$(id -un)" | cut -d: -f7)" == /usr/bin/zsh ]]; then ok "zsh is the login shell"
+    else fail "zsh is not the login shell" "just install, then log in again"; fi
+    found=0
+    for f in .config/chezmoi/key.txt .config/secrets .config/cgm .ssh/github_ed25519 .ssh/forge_ed25519; do
+        [[ ! -e "$HOME/$f" ]] || { found=1; fail "$HOME/$f belongs on the Mac only" "remove it from this machine"; }
+    done
+    (( found )) || ok "none of the Mac's keys or secrets here"
+
+    echo
+    if (( fails )); then echo "$fails problem(s) found."; exit 1; fi
+    echo "No problems found."
+
 # converge after editing a manifest or role
 sync:
     ansible-playbook {{playbook}}
@@ -142,10 +178,47 @@ packages:
     ansible-playbook {{playbook}} --tags packages
 
 # install the full Brewfile (interactive: casks may prompt for sudo)
+[macos]
 install:
     brew bundle install --file={{brewfile}} --verbose
 
+# install the profile's Fedora packages and make zsh your login shell (interactive: sudo)
+[linux]
+install:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Every step looks first, so a machine that is up to date is never asked for sudo.
+    # (No cmp: a minimal Fedora has no diffutils.)
+    put() { [[ -r "$2" && "$(<"$1")" == "$(<"$2")" ]] || sudo install -m 644 "$1" "$2"; }
+    missing="$(just _missing)"
+    put ansible/packages/RPM-GPG-KEY-mise /etc/pki/rpm-gpg/RPM-GPG-KEY-mise
+    put ansible/packages/mise.repo /etc/yum.repos.d/mise.repo
+    if [[ -n "$missing" ]]; then
+        mapfile -t pkgs <<<"$missing"
+        sudo dnf install -y --setopt=install_weak_deps=False "${pkgs[@]}"
+    fi
+    me="$(id -un)"
+    if [[ "$(getent passwd "$me" | cut -d: -f7)" != /usr/bin/zsh ]]; then
+        sudo usermod --shell /usr/bin/zsh "$me"
+        echo "zsh is now the login shell of $me; it takes effect at the next login."
+    fi
+
+# the profile's Fedora packages that are not installed, one per line
+[linux]
+_missing:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    profile="$(just _profile)"
+    sed 's/#.*//' "ansible/packages/$profile.txt" | xargs -n1 | while read -r pkg; do
+        rpm -q --quiet "$pkg" || echo "$pkg"
+    done
+
+# this machine's profile (home/.chezmoitemplates/profile)
+_profile:
+    @chezmoi execute-template --source "{{justfile_directory()}}" '{{{{ includeTemplate "profile" . }}'
+
 # install only the # @core subset — a usable machine first (used by bootstrap)
+[macos]
 install-core:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -160,6 +233,7 @@ audit:
     just prune
 
 # cleanup — report only; `just prune -f` uninstalls + purges caches (interactive)
+[macos]
 [arg("force", long="force", short="f", value="true")]
 prune force="false":
     #!/usr/bin/env bash
@@ -182,7 +256,14 @@ prune force="false":
         ansible-playbook {{playbook}} --tags prune
     fi
 
+# cleanup of mise tool versions no longer in use — report only; `just prune -f` removes them
+[linux]
+[arg("force", long="force", short="f", value="true")]
+prune force="false":
+    mise prune {{ if force == "true" { "" } else { "--dry-run" } }}
+
 # restart skhd, then Tinycast (its Hyper key must start last for Hyper hotkeys to reach skhd)
+[macos]
 hotkeys:
     #!/usr/bin/env bash
     set -euo pipefail
