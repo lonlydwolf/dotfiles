@@ -150,6 +150,7 @@ cask "the-unarchiver" # Unpacks archive files
 
 # --- Purpose: Media ---
 cask "vlc" # Multimedia player
+cask "lonlydwolf/tap/animetro", trusted: true # Anime watch orders as metro lines
 
 # --- Purpose: Font ---
 cask "font-jetbrains-mono-nerd-font" # @core  JetBrains Mono Nerd Font
@@ -210,3 +211,6 @@ brew "wp-cli"    # Being used for one-time project
 cask "local"     # Being used for one-time project
 cask "figma"     # Being used for one-time project
 # -------------------------------------------
+
+# ----- Trying out -----
+cask "grok-bot"  # AI teammates that work across your apps and tools
