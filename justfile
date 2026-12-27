@@ -38,7 +38,11 @@ doctor:
     want="$(sed -n 's/^[[:space:]]*recipient[[:space:]]*=[[:space:]]*"\(age1[0-9a-z]*\)".*/\1/p' "$repo/home/.chezmoi.toml.tmpl")"
     if [[ ! -e "$key" ]]; then
         todo "running without secrets: restore the age key to $key (chmod 600), then 'just apply'"
-    elif [[ "$(chezmoi age-keygen -y "$key" 2>/dev/null)" != "$want" ]]; then
+    elif ! command -v age-keygen >/dev/null 2>&1; then
+        fail "age-keygen not found, cannot check the age key" "brew install age"
+    elif ! have="$(age-keygen -y "$key" 2>/dev/null)"; then
+        fail "$key is not a readable age identity" "check its permissions, or replace it with the backup key.txt"
+    elif [[ "$have" != "$want" ]]; then
         fail "age key at $key is not the repo's key ($want)" "replace it with the backup key.txt; chezmoi apply fails on the secrets until then"
     elif [[ "$(mode "$key")" != 600 ]]; then
         fail "age key has mode $(mode "$key")" "chmod 600 $key"

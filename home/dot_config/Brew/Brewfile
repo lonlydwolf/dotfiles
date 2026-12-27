@@ -83,7 +83,7 @@ brew "topgrade"  # Upgrade all the things
 
 # --- Purpose: Security ---
 brew "gnupg"  # GNU Privacy Guard (OpenPGP)
-brew "age"    # Simple, modern, secure file encryption
+brew "age"    # @core  Simple, modern, secure file encryption
 
 # --- Purpose: Media ---
 brew "ffmpeg"      # Play, record, convert, and stream select audio and video codecs
