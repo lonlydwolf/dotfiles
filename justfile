@@ -179,7 +179,7 @@ packages:
 
 # install the full Brewfile (interactive: casks may prompt for sudo)
 [macos]
-install:
+install: _check-profile
     brew bundle install --file={{brewfile}} --verbose
 
 # install the profile's Fedora packages and make zsh your login shell (interactive: sudo)
@@ -217,9 +217,15 @@ _missing:
 _profile:
     @chezmoi execute-template --source "{{justfile_directory()}}" '{{{{ includeTemplate "profile" . }}'
 
+# stop on a profile that is reserved, unknown or not this machine's, for the recipes that change
+# something without going through chezmoi or Ansible. Without chezmoi there is no profile yet, and
+# on a Mac `just install` is what brings chezmoi back.
+_check-profile:
+    @! command -v chezmoi >/dev/null || just _profile >/dev/null
+
 # install only the # @core subset — a usable machine first (used by bootstrap)
 [macos]
-install-core:
+install-core: _check-profile
     #!/usr/bin/env bash
     set -euo pipefail
     core="$(mktemp)"
@@ -235,7 +241,7 @@ audit:
 # cleanup — report only; `just prune -f` uninstalls + purges caches (interactive)
 [macos]
 [arg("force", long="force", short="f", value="true")]
-prune force="false":
+prune force="false": _check-profile
     #!/usr/bin/env bash
     set -euo pipefail
 
@@ -259,12 +265,12 @@ prune force="false":
 # cleanup of mise tool versions no longer in use — report only; `just prune -f` removes them
 [linux]
 [arg("force", long="force", short="f", value="true")]
-prune force="false":
+prune force="false": _check-profile
     mise prune {{ if force == "true" { "" } else { "--dry-run" } }}
 
 # restart skhd, then Tinycast (its Hyper key must start last for Hyper hotkeys to reach skhd)
 [macos]
-hotkeys:
+hotkeys: _check-profile
     #!/usr/bin/env bash
     set -euo pipefail
     skhd --restart-service
