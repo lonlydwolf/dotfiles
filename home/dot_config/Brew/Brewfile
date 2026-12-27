@@ -163,6 +163,7 @@ cask "font-sketchybar-app-font"      # Sketchybar Font For App Icons
 
 # --- Purpose: Productivity ---
 mas "Folder Preview", id: 6698876601    # Preview folder contents in Finder
+mas "HP", id: 1474276998                # Print, scan and manage HP printers
 mas "Keynote", id: 361285480            # Apple presentation software
 mas "Markdown Preview", id: 6739955340  # Live preview of Markdown files
 mas "Pages", id: 361309726              # Apple word processor
