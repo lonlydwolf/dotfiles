@@ -24,7 +24,8 @@ check_age_key() {
         echo "  fix: mkdir -p ${IDENTITY%/*} && $restore" >&2
         return 1
     fi
-    have="$(chezmoi age-keygen -y "$IDENTITY" 2>/dev/null)" || have=""
+    command -v age-keygen >/dev/null 2>&1 || die "age-keygen not found, cannot check the age key; install age and re-run"
+    have="$(age-keygen -y "$IDENTITY" 2>/dev/null)" || have=""
     if [ -z "$have" ]; then
         echo "age key: $IDENTITY is not a readable age identity" >&2
         echo "  fix: $restore" >&2
@@ -99,11 +100,12 @@ main() {
         eval "$(/opt/homebrew/bin/brew shellenv)"  # brew not on PATH yet
         command -v ansible-playbook >/dev/null 2>&1 || brew install ansible
         command -v chezmoi          >/dev/null 2>&1 || brew install chezmoi
+        command -v age-keygen       >/dev/null 2>&1 || brew install age  # for the age key check
         command -v just             >/dev/null 2>&1 || brew install just
         ;;
     Linux)
         if command -v pacman >/dev/null 2>&1; then
-            sudo pacman -S --needed --noconfirm base-devel git ansible chezmoi
+            sudo pacman -S --needed --noconfirm base-devel git ansible chezmoi age
         else
             die "unsupported Linux (no pacman)"
         fi
@@ -140,7 +142,7 @@ main() {
   - restore ~/.ssh/github_ed25519 and .pub from backup (chmod 600), then
     /usr/bin/ssh-add --apple-use-keychain ~/.ssh/github_ed25519
   - sign into the App Store, then 'just install' for the full set
-  - hotkey setup from the README (Accessibility, Hyperkey, Maccy, 'just hotkeys')
+  - hotkey setup from the README (Accessibility, Tinycast, 'just hotkeys')
   - log out and back in
 Run 'just doctor' any time to see what is still open.
 EOF

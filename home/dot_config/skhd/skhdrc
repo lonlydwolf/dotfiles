@@ -1,5 +1,5 @@
-# yabai hotkeys. hyper = cmd + alt + ctrl + shift (Caps Lock via Hyperkey).
-# hyper - t is used elsewhere; hyper - v belongs to Maccy.
+# yabai hotkeys. hyper = cmd + alt + ctrl + shift (Caps Lock via Tinycast).
+# hyper - t is used elsewhere; hyper - v belongs to Tinycast (clipboard history).
 # `space --focus` needs yabai's scripting addition, which macOS 27 with SIP on
 # can't load, so space changes go through `window --focus` (macOS follows).
 

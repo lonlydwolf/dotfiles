@@ -38,7 +38,11 @@ doctor:
     want="$(sed -n 's/^[[:space:]]*recipient[[:space:]]*=[[:space:]]*"\(age1[0-9a-z]*\)".*/\1/p' "$repo/home/.chezmoi.toml.tmpl")"
     if [[ ! -e "$key" ]]; then
         todo "running without secrets: restore the age key to $key (chmod 600), then 'just apply'"
-    elif [[ "$(chezmoi age-keygen -y "$key" 2>/dev/null)" != "$want" ]]; then
+    elif ! command -v age-keygen >/dev/null 2>&1; then
+        fail "age-keygen not found, cannot check the age key" "brew install age"
+    elif ! have="$(age-keygen -y "$key" 2>/dev/null)"; then
+        fail "$key is not a readable age identity" "check its permissions, or replace it with the backup key.txt"
+    elif [[ "$have" != "$want" ]]; then
         fail "age key at $key is not the repo's key ($want)" "replace it with the backup key.txt; chezmoi apply fails on the secrets until then"
     elif [[ "$(mode "$key")" != 600 ]]; then
         fail "age key has mode $(mode "$key")" "chmod 600 $key"
@@ -89,8 +93,12 @@ doctor:
         elif [[ "$got" == "true $3 $4" ]]; then ok "$1"
         else fail "$1 is not set" "$5"; fi
     }
-    check_hotkey "Spotlight on ⌘Space" 64 49 1048576 \
-        "System Settings → Keyboard → Keyboard Shortcuts → Spotlight → Show Spotlight search"
+    # Tinycast owns ⌘Space, so Spotlight must be off or moved; unsaved means the default (on).
+    case "$(hotkey 64)" in
+        ""|"true 49 1048576") fail "Spotlight still holds ⌘Space (Tinycast needs it)" \
+            "System Settings → Keyboard → Keyboard Shortcuts → Spotlight → turn off Show Spotlight search" ;;
+        *) ok "⌘Space free for Tinycast" ;;
+    esac
     n=1
     for code in 18 19 20 21 23; do
         check_hotkey "Switch to Desktop $n on ⌥⌘$n" $((117 + n)) "$code" 1572864 \
@@ -116,9 +124,9 @@ doctor:
 
     echo "By hand (cannot be checked)"
     todo "App Store signed in (needed by 'just install' for the mas apps)"
-    todo "Accessibility granted to skhd, yabai, Hyperkey and Maccy"
-    todo "Hyperkey: Caps Lock as Hyper, Shift included, launch at login"
-    todo "Maccy: open on Hyper+V, launch at login"
+    todo "Accessibility granted to skhd, yabai and Tinycast"
+    todo "Tinycast: Caps Lock as Hyper, Shift included, launch at login"
+    todo "Tinycast: palette on ⌘Space, clipboard history on Hyper+V"
     todo "logged out and back in after the first bootstrap (keyboard settings)"
 
     echo
@@ -174,7 +182,7 @@ prune force="false":
         ansible-playbook {{playbook}} --tags prune
     fi
 
-# restart skhd, then Hyperkey (Hyperkey must start last for Hyper hotkeys to reach skhd)
+# restart skhd, then Tinycast (its Hyper key must start last for Hyper hotkeys to reach skhd)
 hotkeys:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -184,6 +192,6 @@ hotkeys:
         sleep 0.5
     done
     skhd --status 2>&1 | grep -q 'event tap active' || { echo "skhd's event tap never came up; see skhd --status" >&2; exit 1; }
-    osascript -e 'quit app "Hyperkey"'
-    while pgrep -xq Hyperkey; do sleep 0.2; done
-    open -a Hyperkey
+    osascript -e 'quit app "Tinycast"'
+    while pgrep -xq Tinycast; do sleep 0.2; done
+    open -a Tinycast
