@@ -208,7 +208,6 @@ vscode "vscode-icons-team.vscode-icons"   # Alternative file icon theme
 brew "php"       # Being used for one-time project
 brew "composer"  # Being used for one-time project
 brew "wp-cli"    # Being used for one-time project
-cask "local"     # Being used for one-time project
 cask "figma"     # Being used for one-time project
 # -------------------------------------------
 
